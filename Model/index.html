@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wound Healing Graph Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .controls {
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        input {
+            padding: 8px;
+            width: 100px;
+        }
+        img {
+            max-width: 100%;
+            border: 1px solid #ddd;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Wound Healing Graph Test</h1>
+    
+    <div class="controls">
+        <label>Wound ID: <input type="number" id="woundId" value="1" min="1"></label>
+        <button onclick="fetchGraph()">Get Graph</button>
+    </div>
+    
+    <div id="result">
+        <img id="graph" src="" style="display: none;">
+        <div id="error" style="color: red;"></div>
+    </div>
+    
+    <script>
+        function fetchGraph() {
+            const woundId = document.getElementById('woundId').value;
+            const graphImg = document.getElementById('graph');
+            const errorDiv = document.getElementById('error');
+            
+            // Clear previous results
+            graphImg.style.display = 'none';
+            errorDiv.textContent = '';
+            
+            // Show loading message
+            errorDiv.textContent = 'Loading...';
+            
+            // Fetch the graph with a timestamp to prevent caching
+            fetch(`http://localhost:5000/api/graph?wound_id=${woundId}&t=${Date.now()}`)
+                .then(response => {
+                    if (!response.ok) {
+                        if (response.headers.get('content-type').includes('application/json')) {
+                            return response.json().then(errData => {
+                                throw new Error(errData.error || 'Failed to load graph');
+                            });
+                        }
+                        throw new Error('Failed to load graph');
+                    }
+                    return response.blob();
+                })
+                .then(blob => {
+                    // Display the image
+                    const url = URL.createObjectURL(blob);
+                    graphImg.src = url;
+                    graphImg.style.display = 'block';
+                    errorDiv.textContent = '';
+                })
+                .catch(error => {
+                    errorDiv.textContent = error.message;
+                });
+        }
+    </script>
+</body>
+</html>
